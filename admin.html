@@ -1,0 +1,141 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base target="_top"><title>KruSun NEXT. • ผู้ดูแล</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7ff;color:#162646;font:16px/1.6 "Leelawadee UI",Tahoma,sans-serif;display:grid;grid-template-columns:228px 1fr;min-height:100vh}aside{padding:30px 15px;background:#112354;color:white}aside b{font:bold 24px Arial}aside small{color:#a9c8ff;display:block;margin-bottom:35px}button,input,select{font:inherit;padding:9px 14px;background:white;color:#174db4;border:1px solid #d7e1f2;border-radius:10px}button{cursor:pointer;font-weight:bold}button:hover{filter:brightness(.94)}button:disabled{opacity:.5;cursor:wait}nav button{display:block;color:#e8eeff;background:none;border:0;width:100%;text-align:left;margin:7px 0}button.on,.pri{color:white;background:#2656ed;border-color:#2656ed}main{padding:3vw;min-width:0}h1,h2,p{margin:0}h1{font-size:28px}.row{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap;margin-bottom:16px}.box,article{background:white;border:1px solid #e1e8f4;padding:20px;border-radius:18px;margin:15px 0;overflow:auto}.cards{display:grid;gap:14px;grid-template-columns:repeat(3,1fr)}article strong{display:block;font-size:34px;color:#2157d7}article:nth-child(2) strong{color:#007466}article:nth-child(3) strong{color:#7344cc}table{border-collapse:collapse;width:100%;text-align:left}th,td{padding:12px;border-bottom:1px solid #eaf0fa;white-space:nowrap}th{background:#eff4ff;color:#34507f}td button{font-size:14px}meter{display:block;accent-color:#3156ef}#demo{background:#fff0cc;padding:9px;margin-bottom:20px;color:#654511;border-radius:9px}small,footer{color:#526989}footer{text-align:center;margin:30px}dialog{width:min(660px,94vw);border:0;border-radius:17px;padding:24px;color:#122c53}dialog::backdrop{background:#12234888}form section{display:grid;grid-template-columns:1fr 1fr;gap:10px}input:not([type=checkbox]),select{width:100%;color:inherit}label{display:block;margin:6px 0}#err{color:#ac1831}#toolbar{display:flex;gap:6px;flex-wrap:wrap}
+@media(max-width:800px){body{display:block}aside{padding:12px}aside small{display:none}nav{display:flex;overflow:auto}nav button{width:auto;white-space:nowrap}.cards{gap:5px}article{padding:9px;font-size:13px}form section{display:block}.box{padding:9px}h1{font-size:22px}}
+@media print{body{display:block;background:white}main{padding:0}aside,button,#toolbar{display:none}.box{overflow:visible;padding:0}table{font-size:10pt}th,td{white-space:normal;padding:4px;overflow-wrap:anywhere}tr{break-inside:avoid}@page{size:A4 landscape}}
+</style></head><body>
+<aside><b>KruSun NEXT<span style="color:#ffd147">.</span></b><small>ศูนย์จัดการคลังสื่อ</small><nav></nav></aside>
+<main><div id="demo" hidden>โหมดทดลอง • ข้อมูลสมมติ การแก้ไขจะหายเมื่อปิดหรือรีเฟรชหน้า</div>
+<div class="row"><h1></h1><div id="toolbar"></div></div>
+<div id="out" aria-live="polite"></div><div class="row" id="paging"></div>
+<footer>© 2026 KruSun NEXT.</footer></main>
+<dialog><form><h2>จัดการผลงาน</h2><section></section>
+<div id="fileBox" hidden><label>ไฟล์รูปปก<input type="file" id="file" accept="image/jpeg,image/png,image/webp"></label>
+<small>แนะนำ 960 × 436 พิกเซล • เมื่อบันทึก ระบบจะส่งเฉพาะรูปย่อไปยัง GitHub สาธารณะ แม้ยังไม่เปิดแจกผลงาน</small></div>
+<div id="linkBox" hidden><label>ลิงก์รูปภาพ<input id="link" type="url" maxlength="500" placeholder="https://example.com/cover.webp"></label></div>
+<img id="pic" alt="ตัวอย่างปก" referrerpolicy="no-referrer" hidden style="width:100%;max-width:365px;aspect-ratio:2.2;object-fit:contain;border-radius:12px;background:#eff3ff">
+<div><small id="hint" role="status"></small> <a hidden id="thumb" download="cover.webp">ดาวน์โหลดภาพย่อ</a></div>
+<label><input type="checkbox" id="live"> เผยแพร่บนเว็บไซต์</label><div id="err"></div><div class="row"><button type="button" id="cancel">ยกเลิก</button><button class="pri" id="save">บันทึกข้อมูล</button></div></form></dialog>
+<script>
+const $=s=>document.querySelector(s),mock=!window.google?.script?.run;
+const labels={summary:'ภาพรวม',works:'จัดการผลงาน',people:'ผู้ลงทะเบียน',log:'ประวัติการแก้ไข'};
+const heads={summary:['รหัส','ชื่อผลงาน','ลงทะเบียน','กดไฟล์ 1','กดไฟล์ 2'],works:['รหัส','ชื่อผลงาน','หมวด','สถานะ','จัดการ'],people:['เวลาไทย','รหัส','ผลงาน','ชื่อ–นามสกุล','หน่วยงาน','กดไฟล์ 1','กดไฟล์ 2'],log:['เวลาไทย','รหัส','กิจกรรม']};
+const data=[['boonprompt','บุญพร้อม 2.3 Full','ระบบบันทึกยอดผ้าป่า','โปรแกรม','lotus','Windows','โปรแกรม','https://example.com/demo','คู่มือ','https://example.com/manual',true],['python','ใบงาน Python','วิทยาการคำนวณ','สื่อการสอน','python','ม.3','ใบงาน','https://example.com/demo','','',true],['newsletter','เทมเพลตจดหมายข่าว','แก้ไขได้','เทมเพลต','news','Word','ดาวน์โหลด','https://example.com/demo','','',true]];
+const logs=[],fields=['รหัส เช่น python-m3','ชื่อผลงาน','คำอธิบาย','หมวด','ภาพปก','รายละเอียด','ชื่อปุ่ม 1','ลิงก์ HTTPS 1','ชื่อปุ่ม 2','ลิงก์ HTTPS 2'];
+let mode='summary',page=0,ticket=0,rows=[],editing=false;
+function esc(t){return String(t??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')}
+function call(name,...args){
+ if(!mock)return new Promise((resolve,reject)=>{const gas=google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);gas[name](...args)});
+ const [x,y]=args;
+ if(name==='adminOne')return data.find(r=>r[0]===x);
+ if(name==='saveWork'){
+ if(!y&&data.some(r=>r[0]===x[0]))throw Error('รหัสซ้ำ');
+ if(y)data[data.findIndex(r=>r[0]===x[0])]=x;else data.push(x);
+ logs.unshift([new Date().toLocaleString('th-TH'),x[0],y?'แก้ไข':'เพิ่ม']);return true}
+ if(x==='people')return {rows:Array.from({length:y?6:25},(_,i)=>['25/12/2569','boonprompt','บุญพร้อม','ครูตัวอย่าง '+(25*y+i+1),'โรงเรียนตัวอย่าง',i%3?'✓':'','']),more:!y};
+ if(x==='log')return {rows:logs};
+ return {rows:data.map((r,i)=>x==='works'?[r[0],r[1],r[3],String(r[10])]:[r[0],r[1],i?0:31,i?0:20,0])}
+}
+function button(text,fn,parent,cls=''){let b=document.createElement('button');b.textContent=text;b.onclick=fn;b.className=cls;$(parent).append(b);return b}
+function exportRows(){
+ const clean=v=>{let t=String(v);if(/^[\s]*[=+@-]/.test(t))t="'"+t;return '"'+t.replaceAll('"','""')+'"'};
+ let csv=[heads[mode],...rows].map(r=>r.map(clean).join(',')).join('\r\n');
+ let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));a.download=mode+'-'+(page+1)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+async function load(m=mode,p=0){
+ mode=m;page=p;const t=++ticket;
+ $('h1').textContent=labels[m];$('nav').innerHTML='';$('#toolbar').innerHTML='';$('#paging').innerHTML='';$('#out').textContent='กำลังโหลด…';
+ Object.keys(labels).forEach((k,i)=>button(['▦  ','▤  ','♙  ','◷  '][i]+labels[k],()=>load(k),'nav',k===m?'on':''));
+ try{
+ const res=await call('adminData',m,p);if(ticket!==t)return;
+ rows=res.rows;let h='',max=1;
+ if(m==='summary'){
+ const nums=rows.map(r=>Number(r[2])||0);max=Math.max(1,...nums);
+ h='<small>รวมเฉพาะผลงานหน้านี้ • จำนวนการกดนับครั้งแรกต่อการลงทะเบียน</small><div class="cards">'+['ผลงาน','ลงทะเบียน','กดรับไฟล์'].map((v,i)=>'<article>'+v+'<strong>'+[rows.length,nums.reduce((a,b)=>a+b,0),rows.reduce((a,r)=>a+(Number(r[3])||0)+(Number(r[4])||0),0)][i]+'</strong></article>').join('')+'</div>'
+ }
+ h+='<div class="box"><table><thead><tr>'+heads[m].map(v=>'<th>'+v+'</th>').join('')+'</tr></thead><tbody>'+rows.map((r,i)=>'<tr>'+r.map((v,j)=>'<td>'+(m==='works'&&j===3?(String(v).toLowerCase()==='true'?'🟢 เปิด':'ปิด'):esc(v))+(m==='summary'&&j===2?'<meter max="'+max+'" value="'+(Number(v)||0)+'"></meter>':'')+'</td>').join('')+(m==='works'?'<td><button data-n="'+i+'">แก้ไข</button></td>':'')+'</tr>').join('')+'</tbody></table>'+(!rows.length?'ไม่มีรายการ':'')+'</div>';
+ $('#out').innerHTML=h;document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>edit(rows[b.dataset.n][0]));
+ if(m==='works')button('＋ เพิ่มผลงาน',()=>edit(),'#toolbar','pri');else{button('CSV หน้านี้',exportRows,'#toolbar');button('พิมพ์ / PDF',()=>window.print(),'#toolbar')}
+ button('↻ รีเฟรช',()=>load(mode,page),'#toolbar');
+ $('#paging').innerHTML='<small>หน้า '+(p+1)+' • สูงสุด 25 รายการ</small>';
+ if(p)button('← ก่อนหน้า',()=>load(m,p-1),'#paging');if(res.more)button('ถัดไป →',()=>load(m,p+1),'#paging')
+ }catch(e){if(ticket===t)$('#out').textContent='เปิดข้อมูลไม่ได้ ตรวจบัญชีผู้ดูแลและการตั้งค่า • '+e.message}
+}
+let draft='',gen=0,reading=false;
+function setPicture(value){
+ const mode=$('#mode').value,src=mode==='upload'?draft:mode==='link'?$('#link').value.trim():'';
+ $('#fileBox').hidden=mode!=='upload';$('#linkBox').hidden=mode!=='link';
+ $('#pic').hidden=true;$('#pic').removeAttribute('src');$('#hint').textContent='';
+ $('#thumb').hidden=!draft||mode!=='upload';
+ if(mode==='upload'){
+  $('#hint').textContent=draft?'WebP • '+Math.ceil(draft.split(',')[1].length*0.75/1024)+' KB • พร้อมบันทึก':'เลือก JPG, PNG หรือ WebP ไม่เกิน 10 MB';
+  if(draft)$('#thumb').href=draft
+ }
+ if(mode==='link'&&!/^https:\/\/[^\s]+$/i.test(src)){$('#hint').textContent='ใช้ URL รูปภาพ HTTPS ที่เปิดดูได้โดยไม่ต้องเข้าสู่ระบบ';return}
+ if(!src)return;
+ const img=$('#pic');img.onload=()=>{img.hidden=false;if(mode==='link')$('#hint').textContent='แสดงตัวอย่างได้ • ความเร็วขึ้นกับเว็บที่ฝากภาพ'};
+ img.onerror=()=>{img.hidden=true;$('#hint').textContent='โหลดรูปไม่ได้ กรุณาตรวจสิทธิ์และลิงก์รูปโดยตรง'};img.src=src
+}
+function initPicture(value){
+ gen++;draft='';reading=false;$('#save').disabled=false;
+ const select=$('form section select');select.id='mode';
+ select.insertAdjacentHTML('beforeend','<option value="upload">อัปโหลดภาพย่อ</option><option value="link">ใช้ลิงก์ภาพ</option>');
+ const custom=/^https:\/\//i.test(value);
+ select.value=custom?'link':['lotus','python','news'].includes(value)?value:'lotus';
+ $('#link').value=custom?value:'';$('#file').value='';if(mock&&value.startsWith('data:image/webp;')){draft=value;select.value='upload'}
+ select.onchange=setPicture;setPicture()
+}
+let wait;
+$('#link').oninput=()=>{clearTimeout(wait);wait=setTimeout(setPicture,450)};
+$('#file').onchange=async e=>{
+ const id=++gen,file=e.target.files[0];draft='';setPicture();if(!file)return;
+ reading=true;$('#save').disabled=true;$('#hint').textContent='กำลังย่อภาพ…';
+ try{
+  if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>10*1024*1024)throw Error('เลือก JPG, PNG หรือ WebP ไม่เกิน 10 MB');
+  const bitmap=await createImageBitmap(file);
+  try{
+   if(id!==gen)return;
+   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+   const w=bitmap.width,h=bitmap.height;
+   for(const size of [960,800,640]){
+    canvas.width=Math.min(size,Math.round(Math.max(w,h*2.2)));canvas.height=Math.round(canvas.width/2.2);
+    ctx.fillStyle='#eff3ff';ctx.fillRect(0,0,canvas.width,canvas.height);
+    const k=Math.min(canvas.width/w,canvas.height/h,1);
+    ctx.imageSmoothingQuality='high';ctx.drawImage(bitmap,(canvas.width-w*k)/2,(canvas.height-h*k)/2,w*k,h*k);
+    const data=canvas.toDataURL('image/webp',.84);
+    if(data.startsWith('data:image/webp;')&&data.split(',')[1].length*.75<=256000){draft=data;break}
+   }
+   if(!draft)throw Error('ย่อภาพไม่ได้ ลองใช้ Chrome หรือ Edge และเลือกรูปที่เล็กลง');
+   setPicture()
+  }finally{bitmap.close()}
+ }catch(error){if(id===gen)$('#hint').textContent=error.message||'อ่านไฟล์ไม่ได้'}
+ finally{if(id===gen){reading=false;$('#save').disabled=false}}
+};
+
+async function edit(id){
+ const t=ticket;editing=!!id;
+ try{
+ let r=id?await call('adminOne',id):['','','','','lotus','','ดาวน์โหลด','','','',false];if(t!==ticket)return;
+ $('form section').innerHTML=fields.map((v,i)=>'<label>'+v+(i===4?'<select>'+['lotus','python','news'].map((c,j)=>'<option value="'+c+'" '+(r[i]===c?'selected':'')+'>'+['ดอกบัว','Python','จดหมายข่าว'][j]+'</option>').join('')+'</select>':'<input maxlength="'+(i===3?100:500)+'" '+([0,1,3].includes(i)?'required ':'')+(i===0?'pattern="[a-z0-9_\\-]{1,60}" '+(id?'readonly ':''):'')+'value="'+esc(r[i])+'">')+'</label>').join('');
+ initPicture(r[4]);$('#live').checked=r[10]===true;$('#err').textContent='';$('dialog').showModal()
+ }catch(e){alert(e.message)}
+}
+$('dialog').oncancel=e=>{if($('#cancel').disabled)e.preventDefault()};
+$('#cancel').onclick=()=>$('dialog').close();
+$('form').onsubmit=async e=>{
+ e.preventDefault();const r=[...document.querySelectorAll('form section input,form section select')].map(f=>f.value.trim());r.push($('#live').checked);
+ if(r[10]&&(!r[6]||!r[7].startsWith('https://'))){$('#err').textContent='ระบุปุ่มและลิงก์ HTTPS ก่อนเผยแพร่';return}
+ if(reading)return;
+ let image='';
+ if(r[4]==='upload'){
+  if(!draft){$('#err').textContent='เลือกภาพและรอให้ย่อเสร็จก่อน';return}
+  image=draft;r[4]=mock?draft:'lotus'
+ }else if(r[4]==='link'){
+  r[4]=$('#link').value.trim();
+  if(!/^https:\/\/[^\s]+$/i.test(r[4])||r[4].length>500){$('#err').textContent='กรอก URL รูปภาพ HTTPS ไม่เกิน 500 ตัวอักษร';return}
+ }
+ $('#save').disabled=true;$('#save').textContent='กำลังบันทึก…';$('#cancel').disabled=true;
+ try{await call('saveWork',r,editing,image);$('dialog').close();load('works',page)}catch(e){$('#err').textContent=e.message}finally{$('#save').disabled=false;$('#save').textContent='บันทึกข้อมูล';$('#cancel').disabled=false}
+};
+$('#demo').hidden=!mock;load();
+</script></body></html>
