@@ -15,7 +15,7 @@ $('#contact').onclick=()=>popup('ติดต่อ KruSun NEXT.',CONTACT?esc(CO
 function share(id){return '<button class="share" data-id="'+esc(id)+'" aria-label="คัดลอกลิงก์ผลงาน" title="คัดลอกลิงก์">'+icon('share')+'</button>'}
 document.addEventListener('click',async e=>{
  const btn=e.target.closest('.share');if(!btn)return;
- const url=location.href.split('#')[0]+'#work/'+btn.dataset.id;
+ const url=new URL(btn.dataset.id==='boonprompt'?'boonprompt.html':'./#work/'+btn.dataset.id,location.href).href;
  try{if(location.protocol==='file:')throw Error();await navigator.clipboard.writeText(url);say('คัดลอกลิงก์หน้าลงทะเบียนแล้ว')}
  catch{popup('แชร์ผลงาน',location.protocol==='file:'?'เมื่อเผยแพร่บน GitHub Pages ลิงก์จะลงท้ายด้วย #work/'+esc(btn.dataset.id):'<input readonly aria-label="ลิงก์" value="'+esc(url)+'">');$('#box input')?.select()}
 });
